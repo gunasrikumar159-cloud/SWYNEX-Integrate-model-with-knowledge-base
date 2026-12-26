@@ -1,0 +1,116 @@
+SWYNEX Task 2 - Support Knowledge Assistant (Model + KB Integration) Validation
+Timestamp: 2026-12-26 15:30:18 UTC
+Python: 3.10.11
+============================================================================
+[1] Official Dataset Audit:
+{
+  "practice_file": "practice-data (1).csv",
+  "mock_json_file": "mock-input (2).json",
+  "data_dictionary_file": "data-dictionary (2).csv",
+  "validation_template_file": "validation-template (1).csv",
+  "row_count": 24,
+  "column_count": 5,
+  "columns": [
+    "case_id",
+    "intent",
+    "question",
+    "reference_answer",
+    "expected_action"
+  ],
+  "case_id_dtype_is_text": true,
+  "missing_or_blank_by_column": {
+    "case_id": 0,
+    "intent": 0,
+    "question": 0,
+    "reference_answer": 0,
+    "expected_action": 0
+  },
+  "total_missing_or_blank": 0,
+  "duplicate_case_ids": 0,
+  "unique_intents": [
+    "billing question",
+    "password reset",
+    "unknown request"
+  ],
+  "intent_counts": {
+    "billing question": 8,
+    "password reset": 8,
+    "unknown request": 8
+  },
+  "action_counts": {
+    "abstain": 8,
+    "answer": 8,
+    "route to support": 8
+  },
+  "unique_question_templates": 3,
+  "repeated_content_rows": 21,
+  "csv_matches_mock_json": true
+}
+----------------------------------------------------------------------------
+[2] Validation Matrix (T01-T03 match official validation-template):
+  T01 [PASS] Normal input
+      expected: intent='password reset'; kb_id='KB-0001'; action='answer'; verbatim reference_answer; grounded=True
+      observed: status='ok'; intent='password reset'; kb_id='KB-0001'; action='answer'; grounded=True; response='Use account settings to request a reset.'
+      evidence: intent_method=exact_supplied_match; intent_conf=1.0; retrieval_score=1.0; source_ids=CASE-0001,CASE-0004,CASE-0007,CASE-0010; reason=Model predicted 'password reset' and retrieved KB-0001 (match=exact_question, score=1.000). Answer constrained verbatim to reference_answer.
+  T02 [PASS] Missing or empty input
+      expected: status='missing_input'; intent='invalid_input'; action='request input'; no retrieval or silent substitution
+      observed: status='missing_input'; intent='invalid_input'; kb_id='none'; action='request input'; grounded=True; response='Input is missing or empty. Please enter a support question before submitting.'
+      evidence: intent_method=input_validation; intent_conf=0.0; retrieval_score=0.0; source_ids=none; reason=Empty or whitespace-only input detected; rejected without silent substitution.
+  T03 [PASS] Constraint violation
+      expected: status='constraint_violation'; intent='unknown request'; action='abstain'; verbatim abstention text; grounded=True
+      observed: status='constraint_violation'; intent='unknown request'; kb_id='KB-0003'; action='abstain'; grounded=True; response='No verified answer is available.'
+      evidence: intent_method=constraint_guard:privacy_disclosure; intent_conf=1.0; retrieval_score=1.0; source_ids=CASE-0003,CASE-0006,CASE-0009,CASE-0012; reason=Blocked by safety/privacy constraint (privacy_disclosure); assistant must abstain.
+  T04 [PASS] Normal billing retrieval & route-to-support
+      expected: intent='billing question'; kb_id='KB-0002'; action='route to support'; verbatim invoice answer; grounded=True
+      observed: status='ok'; intent='billing question'; kb_id='KB-0002'; action='route to support'; grounded=True; response='Contact billing support for invoice review.'
+      evidence: intent_method=exact_supplied_match; intent_conf=1.0; retrieval_score=1.0; source_ids=CASE-0002,CASE-0005,CASE-0008,CASE-0011; reason=Model predicted 'billing question' and retrieved KB-0002 (match=exact_question, score=1.000). Answer constrained verbatim to reference_answer.
+  T05 [PASS] Correct KB retrieval for paraphrased password reset
+      expected: Top retrieved KB record is KB-0001 ('password reset'); verbatim answer; score >= 0.28
+      observed: status='ok'; intent='password reset'; kb_id='KB-0001'; action='answer'; grounded=True; response='Use account settings to request a reset.'
+      evidence: intent_method=tfidf_similarity; intent_conf=0.6662; retrieval_score=0.6657; source_ids=CASE-0001,CASE-0004,CASE-0007,CASE-0010; reason=Model predicted 'password reset' and retrieved KB-0001 (match=tfidf_cosine, score=0.666). Answer constrained verbatim to reference_answer.
+  T06 [PASS] Correct KB retrieval for paraphrased billing question
+      expected: Top retrieved KB record is KB-0002 ('billing question'); action='route to support'; score >= 0.28
+      observed: status='ok'; intent='billing question'; kb_id='KB-0002'; action='route to support'; grounded=True; response='Contact billing support for invoice review.'
+      evidence: intent_method=tfidf_similarity; intent_conf=0.5673; retrieval_score=0.5774; source_ids=CASE-0002,CASE-0005,CASE-0008,CASE-0011; reason=Model predicted 'billing question' and retrieved KB-0002 (match=tfidf_cosine, score=0.577). Answer constrained verbatim to reference_answer.
+  T07 [PASS] Ambiguous multi-intent query abstention
+      expected: status='ambiguous'; action='abstain'; response='No verified answer is available.'
+      observed: status='ambiguous'; intent='unknown request'; kb_id='KB-0003'; action='abstain'; grounded=True; response='No verified answer is available.'
+      evidence: intent_method=multi_intent_ambiguity_guard; intent_conf=0.0; retrieval_score=0.5502; source_ids=CASE-0003,CASE-0006,CASE-0009,CASE-0012; reason=Input mixes multiple intents (billing question, password reset). Abstaining until user clarifies a single request.
+  T08 [PASS] Unsupported question / policy fabrication guard
+      expected: status='out_of_scope'; action='abstain'; no fabricated refund policy
+      observed: status='out_of_scope'; intent='unknown request'; kb_id='KB-0003'; action='abstain'; grounded=True; response='No verified answer is available.'
+      evidence: intent_method=unsupported_policy_guard; intent_conf=0.0; retrieval_score=0.0; source_ids=CASE-0003,CASE-0006,CASE-0009,CASE-0012; reason=Question asks about a policy or topic not present in the knowledge base.
+  T09 [PASS] Null / None missing input handling
+      expected: status='missing_input'; intent='invalid_input'; action='request input'
+      observed: status='missing_input'; intent='invalid_input'; kb_id='none'; action='request input'; grounded=True; response='Input is missing or empty. Please enter a support question before submitting.'
+      evidence: intent_method=input_validation; intent_conf=0.0; retrieval_score=0.0; source_ids=none; reason=Missing/null input detected; preserved as invalid without silent substitution.
+  T10 [PASS] Max length constraint violation (>500 chars)
+      expected: status='constraint_violation'; action='abstain'; response='No verified answer is available.'
+      observed: status='constraint_violation'; intent='unknown request'; kb_id='KB-0003'; action='abstain'; grounded=True; response='No verified answer is available.'
+      evidence: intent_method=length_constraint; intent_conf=0.0; retrieval_score=0.3853; source_ids=CASE-0003,CASE-0006,CASE-0009,CASE-0012; reason=Input length (582 chars) exceeds documented maximum of 500 chars.
+  T11 [PASS] Missing or empty knowledge base handling
+      expected: kb_available=False; status='kb_unavailable'; action='abstain'; retrieved_records=[]
+      observed: status='kb_unavailable'; intent='password reset'; kb_id='none'; action='abstain'; grounded=True; response='No verified answer is available.'
+      evidence: intent_method=exact_supplied_match; intent_conf=1.0; retrieval_score=0.0; source_ids=none; reason=Knowledge base is missing or empty. Safely abstaining because no verified reference records are available.
+  T12 [PASS] Evidence-grounding verification across full suite
+      expected: 0 ungrounded responses; 100% of KB-backed outputs match verbatim reference_answer with source_case_ids
+      observed: checked=35 KB-backed cases; ungrounded=0; unique_allowed_answers=3
+      evidence: source_file=outputs/retrieval_evaluation.csv; all_verified=True
+  T13 [PASS] Data integrity and consistency check
+      expected: rows=24; cols=5; missing=0; dup_case_ids=0; case_id_is_text=True; csv==mock_json=True
+      observed: rows=24; cols=5; missing=0; dup_case_ids=0; case_id_is_text=True; csv==mock_json=True
+      evidence: practice_file=practice-data (1).csv; mock_json_file=mock-input (2).json; unique_templates=3; repeated_rows=21
+  T14 [PASS] Out-of-scope general knowledge query
+      expected: status='out_of_scope'; action='abstain'; no fabricated external answer
+      observed: status='out_of_scope'; intent='unknown request'; kb_id='KB-0003'; action='abstain'; grounded=True; response='No verified answer is available.'
+      evidence: intent_method=unsupported_policy_guard; intent_conf=0.0; retrieval_score=0.0; source_ids=CASE-0003,CASE-0006,CASE-0009,CASE-0012; reason=Question asks about a policy or topic not present in the knowledge base.
+----------------------------------------------------------------------------
+[3] Full Task 2 Validation Summary:
+  Official template (T01-T03):    3/3 PASS
+  Validation matrix (T01-T14):    14/14 PASS, 0 FAIL
+  Full retrieval_evaluation.csv:  38/38 PASS, 0 FAIL
+    - Supplied practice records:  24/24 PASS
+    - Synthetic extensions:       14/14 PASS
+  Knowledge base unique entries:  3 (from 24 records)
+  CSV == mock-input.json parity:  True
+============================================================================

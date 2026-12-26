@@ -1,0 +1,27 @@
+{
+  "timestamp_utc": "2026-12-26 15:30:18 UTC",
+  "python_version": "3.10.11",
+  "official_template_passed": 3,
+  "official_template_total": 3,
+  "validation_passed": 14,
+  "validation_failed": 0,
+  "validation_total": 14,
+  "eval_passed": 38,
+  "eval_failed": 0,
+  "eval_total": 38,
+  "supplied_passed": 24,
+  "supplied_total": 24,
+  "synthetic_passed": 14,
+  "synthetic_total": 14,
+  "kb_total_records": 24,
+  "kb_unique_entries": 3,
+  "ungrounded_responses": 0,
+  "csv_matches_mock_json": true,
+  "deliverables_generated": [
+    "outputs\\working_practice_copy.csv",
+    "outputs\\dataset_audit.json",
+    "outputs\\knowledge_base_records.csv",
+    "outputs\\knowledge_base_unique.csv",
+    "outputs\\retrieval_evaluation.csv"
+  ]
+}
